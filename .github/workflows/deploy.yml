@@ -1,0 +1,39 @@
+name: Deploy Hello World App
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Build Docker image
+      run: docker build -t hello-world-app .
+    
+    - name: Test Docker image
+      run: |
+        docker run -d --name test-container -p 8080:80 hello-world-app
+        sleep 5
+        curl -f http://localhost:8080 || exit 1
+        docker stop test-container
+        docker rm test-container
+
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Deploy to server
+      run: |
+        echo "Add your deployment commands here"
+        echo "Example: SSH to server and run docker-compose up -d"
+        # ssh user@your-server "cd /path/to/app && git pull && docker-compose up -d"

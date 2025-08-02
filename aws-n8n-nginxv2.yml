@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  nginx-proxy-manager:
+    image: 'jc21/nginx-proxy-manager:latest'
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '81:81'
+    volumes:
+      - data:/data
+      - letsencrypt:/etc/letsencrypt
+    networks:
+      - web_proxy_network
+
+  n8n:
+    image: 'n8nio/n8n:latest'
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - '5678:5678'
+    environment:
+      # CRITICAL: Webhook URL must match your public URL exactly
+      - WEBHOOK_URL=https://devn8n.itincite.com
+      - N8N_EDITOR_BASE_URL=https://devn8n.itincite.com
+      
+      # Host configuration
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      
+      # Security and settings
+      - N8N_SECURE_COOKIE=true
+      - NODE_ENV=production
+      
+      # Timezone
+      - GENERIC_TIMEZONE=America/New_York
+      - TZ=America/New_York
+      
+      # Optional: Enable debug logging to troubleshoot
+      # - N8N_LOG_LEVEL=debug
+      
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - web_proxy_network
+    # Health check to ensure n8n is running
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  data:
+  letsencrypt:
+  n8n_data:
+
+networks:
+  web_proxy_network:
+    driver: bridge
